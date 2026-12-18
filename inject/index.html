@@ -138,6 +138,7 @@
     <li><a href="#optional">Optional</a></li>
     <li><a href="#nullable">@Nullable</a></li>
     <li><a href="#external">@External</a></li>
+    <li><a href="#injectorTarget">@InjectorTarget</a></li>
     <li><a href="#list">List and Set</a></li>
     <li><a href="#provider">Provider</a></li>
     <li><a href="#beantypes">Limiting Injectable Types</a></li>
@@ -1024,7 +1025,7 @@ The inject annotation processor will determine the dependency wiring order of a 
 
 <h3 id="external">@External</h3>
 <p>
- <code>@External</code> essentially signals that this dependency is provided at runtime. This is needed because Avaje validates the entire dependency graph at compile-time and fails compilation when all required beans are not provided by avaje.
+ <code>@External</code> signals that a dependency is provided at runtime. This prevents failure when avaje validates the dependency graph at compile-time.
 </p>
 <p>
   When using <code>@External</code>, the dependency is expected to be provided to avaje manually via <code>BeanScopeBuilder#bean</code>.
@@ -1080,6 +1081,57 @@ The inject annotation processor will determine the dependency wiring order of a 
   <span class="n">Pump</span> <span class="nf">pump</span><span class="o">(</span><span class="n">ExternalWidget</span> <span class="n">widget</span><span class="o">)</span> <span class="o">{</span>
     <span class="k">return</span> <span class="k">new</span> <span class="n">Pump</span><span class="o">(</span><span class="n">widget</span><span class="o">);</span>
   <span class="o">}</span>
+<span class="o">}</span>
+</pre></div>
+</div>
+
+<h3 id="injectorTarget">@InjectorTarget</h3>
+<p>
+  Some objects are constructed and managed by another framework or library rather than by avaje-inject (for example
+  servlets, UI components or plugin instances). Annotate such a type with <code>@InjectorTarget</code> and an
+  injector is generated for it at compile time. Mark the fields or methods that need injecting with
+  <code>@Inject</code> as normal.
+</p>
+
+<div class="syntax java"><div class="highlight"><pre><span></span><span class="nd">@InjectorTarget</span>
+<span class="kd">public</span> <span class="kd">class</span> <span class="nc">ManagedUIComponent</span> <span class="o">{</span>
+
+  <span class="nd">@Inject</span> <span class="nx">Heater</span> <span class="nx">heater</span><span class="o">;</span>
+
+  <span class="kd">private</span> <span class="n">Pump</span> <span class="n">pump</span><span class="o">;</span>
+
+  <span class="nd">@Inject</span>
+  <span class="kt">void</span> <span class="nf">setPump</span><span class="o">(</span><span class="n">Pump</span> <span class="n">pump</span><span class="o">)</span> <span class="o">{</span>
+    <span class="k">this</span><span class="o">.</span><span class="na">pump</span> <span class="o">=</span> <span class="n">pump</span><span class="o">;</span>
+  <span class="o">}</span>
+<span class="o">}</span>
+</pre></div>
+</div>
+
+<p>
+  Then use <code>BeanScope.inject(instance)</code> to inject dependencies into an externally created instance.
+  Injection fields are assigned, injection methods are invoked and any <code>@PostConstruct</code> method runs
+  on each call. Dependencies are resolved against the <code>BeanScope</code> at the time of the call, so
+  <code>@Prototype</code>, <code>@Lazy</code> and child scope semantics are preserved.
+</p>
+
+<div class="syntax java"><div class="highlight"><pre><span></span><span class="n">ManagedUIComponent</span> <span class="n">component</span> <span class="o">=</span> <span class="n">ExternalFramework</span><span class="o">.</span><span class="na">create</span><span class="o">();</span>
+<span class="n">beanScope</span><span class="o">.</span><span class="na">inject</span><span class="o">(</span><span class="n">component</span><span class="o">);</span>
+</pre></div>
+</div>
+
+<h4>@PreDestroy</h4>
+<p>
+  Set <code>enablePreDestroy</code> to have <code>@PreDestroy</code> methods (or
+  <code>AutoCloseable.close()</code>) invoked on injected instances when the <code>BeanScope</code> is closed.
+  The cleanup is registered at most once per instance. Note that the <code>BeanScope</code> then holds a
+  reference to every injected instance until it is closed, so injecting many short-lived instances into
+  a long-lived scope with this enabled retains those instances.
+</p>
+
+<div class="syntax java"><div class="highlight"><pre><span></span><span class="nd">@InjectorTarget</span><span class="o">(</span><span class="nx">enablePreDestroy</span> <span class="o">=</span> <span class="kc">true</span><span class="o">)</span>
+<span class="kd">public</span> <span class="kd">class</span> <span class="nc">MyPlugin</span> <span class="kd">implements</span> <span class="n">AutoCloseable</span> <span class="o">{</span>
+  <span class="o">...</span>
 <span class="o">}</span>
 </pre></div>
 </div>

@@ -159,6 +159,9 @@
     </ul>
 </li>
 <li><a href="#mixin">@Mixin</a>
+    <ul>
+      <li><a href="#mixinEnum">Enum MixIns</a></li>
+    </ul>
 </li>
 <li><a href="#subtype">@Subtype</a>
 </li>
@@ -1186,6 +1189,30 @@
 </div>
   </details>
 
+  <h3 id="mixinEnum">Enum MixIns</h3>
+  <p>
+    <code>@Json.MixIn</code> can also be placed on an enum to customize the constants of an enum we can't modify.
+    The mixin declares only the constants to customize (matched by name), using the same annotations as
+    <a href="#enumConstants">enum constants</a>. Constants not declared in the mixin are mapped by their name as usual.
+  </p>
+  <div class="syntax java"><div class="highlight"><pre><span></span><span class="c1">// in an external dependency</span>
+<span class="kd">public</span> <span class="kd">enum</span> <span class="n">Tool</span> <span class="o">{</span>
+  <span class="n">HAMMER</span><span class="o">,</span> <span class="n">WRENCH</span><span class="o">,</span> <span class="n">SECRET</span><span class="o">,</span> <span class="n">LEGACY</span><span class="o">,</span> <span class="n">SCREWDRIVER</span>
+<span class="o">}</span>
+
+<span class="nd">@Json.MixIn</span><span class="o">(</span><span class="nx">Tool</span><span class="o">.</span><span class="na">class</span><span class="o">)</span>
+<span class="kd">public</span> <span class="kd">enum</span> <span class="n">ToolMixIn</span> <span class="o">{</span>
+  <span class="nd">@Json.Property</span><span class="o">(</span><span class="s">&quot;hammer&quot;</span><span class="o">)</span>
+  <span class="nd">@Json.Alias</span><span class="o">(</span><span class="s">&quot;mallet&quot;</span><span class="o">)</span>
+  <span class="n">HAMMER</span><span class="o">,</span>
+  <span class="nd">@Json.Ignore</span>
+  <span class="n">SECRET</span><span class="o">,</span>
+  <span class="nd">@Json.Ignore</span><span class="o">(</span><span class="nx">deserialize</span> <span class="o">=</span> <span class="kc">true</span><span class="o">)</span>
+  <span class="n">LEGACY</span>
+<span class="o">}</span>
+</pre></div>
+</div>
+
   <h2 id="subtype">@Json.Subtype</h2><hr/>
 
   <p>For mapping polymorphic types we specify on the parent type a <code>@Json.Subtype</code> for each concrete sub-type
@@ -1495,6 +1522,35 @@
     <code>parserMaxRawBuffer</code> separately limits the raw JSON content retained when reading
     a value as raw JSON (e.g. <code>@Json.Raw</code> properties).
   </p>
+
+  <h3 id="config-builder">Per-instance parser limits</h3>
+  <p>
+    The parser limits can also be set programmatically per <code>Jsonb</code> (or <code>JsonStream</code>)
+    instance. This allows one part of an application to accept larger payloads without changing the limits
+    used by other instances. Unspecified limits use the global defaults above, and explicit builder settings
+    take precedence over them.
+  </p>
+  <div class="syntax java"><div class="highlight"><pre><span></span><span class="n">Jsonb</span> <span class="n">largePayloads</span> <span class="o">=</span> <span class="n">Jsonb</span><span class="o">.</span><span class="na">builder</span><span class="o">()</span>
+  <span class="o">.</span><span class="na">parserMaxNumberDigits</span><span class="o">(</span><span class="mi">500</span><span class="o">)</span>
+  <span class="o">.</span><span class="na">parserMaxStringBuffer</span><span class="o">(</span><span class="mi">500_000</span><span class="o">)</span>
+  <span class="o">.</span><span class="na">parserMaxRawBuffer</span><span class="o">(</span><span class="mi">20_000_000</span><span class="o">)</span>
+  <span class="o">.</span><span class="na">build</span><span class="o">();</span>
+</pre></div>
+</div>
+
+  <h3 id="strict-names">Strict property names</h3>
+  <p>
+    By default, generated adapters match incoming property names by their hash only, so a key that is not a
+    property name but happens to share the hash of a property name is read as that property. When JSON content
+    is checked or filtered by key name before it is read (for example by a gateway), enable
+    <code>strictPropertyNames</code> so that a key is only read as a property when it exactly equals the property
+    name. This has a 15-25% cost to read performance.
+  </p>
+  <div class="syntax java"><div class="highlight"><pre><span></span><span class="n">Jsonb</span> <span class="n">jsonb</span> <span class="o">=</span> <span class="n">Jsonb</span><span class="o">.</span><span class="na">builder</span><span class="o">()</span>
+  <span class="o">.</span><span class="na">strictPropertyNames</span><span class="o">(</span><span class="kc">true</span><span class="o">)</span>
+  <span class="o">.</span><span class="na">build</span><span class="o">();</span>
+</pre></div>
+</div>
 
   <h2 id="modules">Additional Modules</h2><hr/>
   <p>
